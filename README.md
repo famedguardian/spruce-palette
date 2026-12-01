@@ -1,3 +1,25 @@
+# Spruce Leather — inventory, cost per Bible, and palette
+
+Three tabs, all stored on your device (localStorage, no account, no server):
+
+- **Stock** — one entry per *purchase* (leather, liner, thread, ribbon, end sheets,
+  adhesive, tools). Enter total cost incl. shipping/tax and quantity; unit cost,
+  remaining quantity, value on hand and total spent are calculated. Use
+  "Rebuy (copy)" when you buy the same thing again so each lot keeps its own cost.
+- **Bibles** — log each rebind with the materials/quantities used. That deducts
+  stock and gives cost per Bible (plus optional other costs and sale price → profit).
+  Each purchase's detail shows yield: Bibles made, average use per Bible, and
+  roughly how many more Bibles it will cover.
+- **Palette** — the original pairing tool.
+
+**Back up regularly.** Data lives only in Safari/home-screen storage on that phone.
+Stock → Export backup saves a JSON file (Files/iCloud/email); Import restores it.
+Deleting the home-screen app or clearing Safari data erases it.
+
+Deploy and install steps are below (Vercel, then Safari → Share → Add to Home Screen).
+
+---
+
 # Spruce Palette — how to put this online for free
 
 This folder is a complete, ready-to-go website. You don't need to write
