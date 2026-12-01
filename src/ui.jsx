@@ -9,7 +9,7 @@ export const serif = { fontFamily: "'Fraunces',serif" };
 
 export const money = (n) =>
   (n < 0 ? "-" : "") + "$" + Math.abs(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-export const qtyFmt = (n) => String(Math.round((n || 0) * 100) / 100);
+export const qtyFmt = (n) => String(Math.round((n || 0) * 1000) / 1000);
 export const today = () => new Date().toLocaleDateString("en-CA");
 export const fmtDate = (d) => {
   if (!d) return "";

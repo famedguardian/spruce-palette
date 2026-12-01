@@ -16,6 +16,26 @@ Three tabs, all stored on your device (localStorage, no account, no server):
 Stock → Export backup saves a JSON file (Files/iCloud/email); Import restores it.
 Deleting the home-screen app or clearing Safari data erases it.
 
+## Cloud backup (optional, free, ~10 minutes)
+
+Keeps your last 10 backups in a private database, so a lost phone or cleared
+Safari data doesn't lose your inventory. Only you can read it (row-level security
++ email-code login). Manual, not auto-sync: tap **Back up now** after entering things.
+
+1. supabase.com -> sign up -> **New project** (free tier; pick any name/password/region).
+2. **SQL Editor** -> New query -> paste `supabase/setup.sql` -> Run.
+3. **Authentication -> Emails** (Email Templates): in both **Confirm signup** and
+   **Magic Link**, make the body include `{{ .Token }}` (e.g. "Your code: {{ .Token }}").
+   The app needs the 6-digit code; a link would open Safari, which has separate storage
+   from the Home Screen app.
+4. **Project Settings -> API**: copy the **Project URL** and the **anon public** key
+   (the anon key is designed to be public; the security is the login + row-level security).
+5. Vercel -> your project -> **Settings -> Environment Variables**: add
+   `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` -> then **Deployments -> Redeploy**.
+6. In the app: Stock -> Cloud backup -> enter your email -> enter the code.
+7. After your first sign-in: Supabase -> **Authentication -> Sign In / Providers** ->
+   turn off **Allow new users to sign up**, so nobody else can create an account.
+
 Deploy and install steps are below (Vercel, then Safari → Share → Add to Home Screen).
 
 ---

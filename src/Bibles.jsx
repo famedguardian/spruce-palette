@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { C, mono, money, qtyFmt, today, fmtDate, inputStyle, Field, Btn, Stat, Card, Header, Sheet } from "./ui.jsx";
-import { isConsumable, newId, unitCost, remainingQty, bibleCost } from "./store.js";
+import { isConsumable, newId, unitCost, remainingQty, bibleCost, entryOptions, defaultEntry, entryToBase, AREA_L_H } from "./store.js";
 
 const num = (s) => {
   const n = parseFloat(String(s).replace(/,/g, ""));
@@ -13,37 +13,38 @@ function BibleForm({ initial, store, onClose }) {
     ...initial,
     price: initial.price ? String(initial.price) : "",
     extra: initial.extraCost ? String(initial.extraCost) : "",
-    materials: initial.materials.map((m) => ({ itemId: m.itemId, qty: String(m.qty) })),
+    materials: initial.materials.map((m) => {
+      const it = store.items.find((i) => i.id === m.itemId);
+      return { itemId: m.itemId, w: "", h: "", ...(m.entry || (it ? defaultEntry(it, m.qty) : { unit: "", qty: String(m.qty) })) };
+    }),
   });
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const byId = new Map(store.items.map((i) => [i.id, i]));
   const choices = store.items.filter(isConsumable);
+  const rowBase = (m) => (byId.get(m.itemId) ? entryToBase(byId.get(m.itemId), m) : 0);
   // stock left excluding this Bible's saved usage, minus the other rows in this draft
   const leftFor = (itemId, rowIdx) => {
     const it = byId.get(itemId);
     if (!it) return 0;
-    const other = f.materials.reduce((s, m, i) => (i !== rowIdx && m.itemId === itemId ? s + num(m.qty) : s), 0);
+    const other = f.materials.reduce((s, m, i) => (i !== rowIdx && m.itemId === itemId ? s + rowBase(m) : s), 0);
     return remainingQty(it, store.bibles, initial.id) - other;
   };
   const setRow = (i, patch) => setF({ ...f, materials: f.materials.map((m, j) => (j === i ? { ...m, ...patch } : m)) });
 
-  const draft = { materials: f.materials.filter((m) => m.itemId).map((m) => ({ itemId: m.itemId, qty: num(m.qty) })), extraCost: num(f.extra) };
+  const draft = { materials: f.materials.filter((m) => m.itemId).map((m) => ({ itemId: m.itemId, qty: rowBase(m), entry: { unit: m.unit, qty: m.qty, w: m.w, h: m.h } })), extraCost: num(f.extra) };
   const cost = bibleCost(draft, store.items);
   const price = num(f.price);
 
   function save() {
     if (!f.name.trim()) return alert("Give this Bible a name (customer or title).");
-    const over = f.materials.findIndex((m, i) => m.itemId && num(m.qty) > leftFor(m.itemId, i) + 1e-9);
+    const over = f.materials.findIndex((m, i) => m.itemId && rowBase(m) > leftFor(m.itemId, i) + 1e-9);
     if (over >= 0) {
       const it = byId.get(f.materials[over].itemId);
       if (!confirm(`${it.name}: you're using more than is left in stock (${qtyFmt(Math.max(leftFor(it.id, over), 0))} ${it.unit}). Save anyway?`)) return;
     }
-    // merge duplicate rows for the same lot
-    const merged = new Map();
-    for (const m of draft.materials) if (m.qty > 0) merged.set(m.itemId, (merged.get(m.itemId) || 0) + m.qty);
     store.upsert("bibles", {
       id: f.id, name: f.name.trim(), date: f.date, translation: f.translation.trim(), notes: f.notes.trim(),
-      price, extraCost: draft.extraCost, materials: [...merged].map(([itemId, qty]) => ({ itemId, qty })),
+      price, extraCost: draft.extraCost, materials: draft.materials.filter((m) => m.qty > 0),
     });
     onClose();
   }
@@ -64,7 +65,7 @@ function BibleForm({ initial, store, onClose }) {
         const it = byId.get(m.itemId);
         return (
           <Card key={i} style={{ padding: 10 }}>
-            <select style={inputStyle} value={m.itemId} onChange={(e) => setRow(i, { itemId: e.target.value })}>
+            <select style={inputStyle} value={m.itemId} onChange={(e) => { const nit = byId.get(e.target.value); setRow(i, { itemId: e.target.value, ...(nit ? defaultEntry(nit) : {}) }); }}>
               <option value="">Choose material…</option>
               {choices.map((c) => {
                 const left = remainingQty(c, store.bibles, initial.id);
@@ -72,10 +73,28 @@ function BibleForm({ initial, store, onClose }) {
               })}
             </select>
             {it && (
-              <div style={{ display: "flex", gap: 10, alignItems: "center", marginTop: 8 }}>
-                <input inputMode="decimal" style={{ ...inputStyle, flex: 1 }} value={m.qty} onChange={(e) => setRow(i, { qty: e.target.value })} placeholder="0" />
-                <span style={{ ...mono, fontSize: 12, color: C.dim, minWidth: 40 }}>{it.unit}</span>
-                <span style={{ ...mono, fontSize: 12, color: C.gold, minWidth: 64, textAlign: "right" }}>{money(num(m.qty) * unitCost(it))}</span>
+              <div style={{ marginTop: 8 }}>
+                {entryOptions(it.unit).length > 1 && (
+                  <select style={{ ...inputStyle, marginBottom: 8 }} value={m.unit} onChange={(e) => setRow(i, { unit: e.target.value })}>
+                    {entryOptions(it.unit).map((u) => <option key={u} value={u}>{u === AREA_L_H ? "Enter as length × height (inches)" : `Enter in ${u}`}</option>)}
+                  </select>
+                )}
+                {m.unit === AREA_L_H ? (
+                  <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                    <input inputMode="decimal" style={{ ...inputStyle, flex: 1 }} value={m.w} onChange={(e) => setRow(i, { w: e.target.value })} placeholder="length in" />
+                    <span style={{ color: C.dim }}>×</span>
+                    <input inputMode="decimal" style={{ ...inputStyle, flex: 1 }} value={m.h} onChange={(e) => setRow(i, { h: e.target.value })} placeholder="height in" />
+                  </div>
+                ) : (
+                  <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                    <input inputMode="decimal" style={{ ...inputStyle, flex: 1 }} value={m.qty} onChange={(e) => setRow(i, { qty: e.target.value })} placeholder="0" />
+                    <span style={{ ...mono, fontSize: 12, color: C.dim }}>{m.unit}</span>
+                  </div>
+                )}
+                <div style={{ ...mono, fontSize: 12, color: C.gold, marginTop: 8, display: "flex", justifyContent: "space-between" }}>
+                  <span>{m.unit !== it.unit ? `= ${qtyFmt(rowBase(m))} ${it.unit}` : ""}</span>
+                  <span>{money(rowBase(m) * unitCost(it))}</span>
+                </div>
               </div>
             )}
             <button onClick={() => setF({ ...f, materials: f.materials.filter((_, j) => j !== i) })} style={{ ...mono, fontSize: 11, color: C.faint, marginTop: 8 }}>remove</button>
