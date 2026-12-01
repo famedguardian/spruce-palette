@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useRef } from "react";
+import CloudBackup from "./Cloud.jsx";
 import { C, mono, serif, money, qtyFmt, today, fmtDate, inputStyle, Field, Btn, Chip, Stat, Card, Header, Sheet } from "./ui.jsx";
 import { CATEGORIES, UNITS, isConsumable, newId, unitCost, usageOf, usedQty, remainingQty, exportBackup, readBackup } from "./store.js";
 
@@ -192,6 +193,7 @@ export default function Stock({ store }) {
           <Btn kind="ghost" onClick={() => fileRef.current?.click()}>Import</Btn>
           <input ref={fileRef} type="file" accept="application/json,.json" onChange={doImport} style={{ display: "none" }} />
         </div>
+        <CloudBackup store={store} />
       </div>
 
       {editing && <ItemForm key={editing.id} initial={editing} store={store} onClose={() => setEditing(null)} onRebuy={setEditing} />}

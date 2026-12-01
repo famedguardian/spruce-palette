@@ -14,7 +14,27 @@ export const CATEGORIES = [
   { id: "Other supply", unit: "each" },
   { id: "Tools", unit: "each" },
 ];
-export const UNITS = ["sq ft", "yd", "ft", "sheet", "spool", "oz", "g", "each"];
+export const UNITS = ["sq ft", "yd", "ft", "in", "sheet", "spool", "oz", "g", "each"];
+
+// ---------- unit entry: log usage in a different unit than the purchase ----------
+const LEN_IN = { yd: 36, ft: 12, in: 1 }; // inches per unit
+export const AREA_L_H = "in (L × H)";
+export const entryOptions = (unit) => (unit in LEN_IN ? ["in", "ft", "yd"] : unit === "sq ft" ? [AREA_L_H, "sq in", "sq ft"] : [unit]);
+export const defaultEntry = (item, qty = "") =>
+  item.unit === "sq ft" ? { unit: AREA_L_H, qty: "", w: "", h: "" } : { unit: item.unit, qty: qty === "" ? "" : String(qty), w: "", h: "" };
+const n = (s) => {
+  const v = parseFloat(String(s ?? "").replace(/,/g, ""));
+  return Number.isFinite(v) ? v : 0;
+};
+// convert what was typed into the purchase's own unit
+export function entryToBase(item, e) {
+  if (item.unit in LEN_IN) return (n(e.qty) * (LEN_IN[e.unit] ?? LEN_IN[item.unit])) / LEN_IN[item.unit];
+  if (item.unit === "sq ft") {
+    if (e.unit === AREA_L_H) return (n(e.w) * n(e.h)) / 144;
+    if (e.unit === "sq in") return n(e.qty) / 144;
+  }
+  return n(e.qty);
+}
 export const isConsumable = (item) => item.category !== "Tools";
 
 function load() {
